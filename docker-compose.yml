@@ -51,6 +51,16 @@ services:
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     container_name: cadvisor
+    # With the defaults cAdvisor read every cgroup on the host every second and used about 1.2 cores
+    # of 8 (2026-12-01). Docker containers only, read every 15 s (as often as Prometheus scrapes it),
+    # and only the metric groups the Grafana dashboards use: CPU, memory and network per container
+    # (container_cpu_usage_seconds_total, container_memory_rss/cache, container_network_*_bytes_total,
+    # container_start_time_seconds). The compose labels stay: the dashboards group by them.
+    command:
+      - "--docker_only=true"
+      - "--housekeeping_interval=15s"
+      - "--allow_dynamic_housekeeping=true"
+      - "--disable_metrics=percpu,sched,tcp,udp,advtcp,disk,diskIO,hugetlb,referenced_memory,cpu_topology,cpuset,memory_numa,resctrl,process,oom_event"
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
