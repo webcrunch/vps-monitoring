@@ -9,7 +9,9 @@ scrape_configs:
       - targets: ["localhost:9090"]
 
   # cAdvisor: CPU, memory and network per container (8080 inside monitor-net)
+  # every 15 s: cAdvisor only reads the containers that often (housekeeping_interval)
   - job_name: "cadvisor"
+    scrape_interval: 15s
     static_configs:
       - targets: ["cadvisor:8080"]
 
