@@ -53,6 +53,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+      # Checked every 2 s while starting: Traefik routes nothing to a container until its first
+      # check passes, so a 30 s first check would mean 30 s of 404 after every restart
+      start_interval: 2s
     restart: always
 
   cadvisor:
@@ -121,6 +124,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+      # Checked every 2 s while starting: Traefik routes nothing to a container until its first
+      # check passes, so a 30 s first check would mean 30 s of 404 after every restart
+      start_interval: 2s
     restart: always
 
   # Loki stores the logs Promtail collects; Grafana reads them. Its API has no login, so it must
@@ -154,6 +160,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+      # Checked every 2 s while starting: Traefik routes nothing to a container until its first
+      # check passes, so a 30 s first check would mean 30 s of 404 after every restart
+      start_interval: 2s
     restart: always
 
 volumes:
