@@ -46,6 +46,13 @@ services:
       - "traefik.http.routers.prometheus.middlewares=ops-auth@docker,prometheus-strip"
       - "traefik.http.middlewares.prometheus-strip.stripprefix.prefixes=/prometheus"
       - "traefik.http.services.prometheus.loadbalancer.server.port=9090"
+    # Healthy when Prometheus says so (/-/healthy, on / since the route prefix is /).
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: always
 
   cadvisor:
@@ -107,6 +114,13 @@ services:
       - "traefik.http.routers.grafana.tls.certresolver=myresolver"
       - "traefik.http.routers.grafana.middlewares=ops-auth@docker"
       - "traefik.http.services.grafana.loadbalancer.server.port=3000"
+    # Healthy when Grafana's API and database answer.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: always
 
   # Loki stores the logs Promtail collects; Grafana reads them. Its API has no login, so it must
@@ -132,6 +146,14 @@ services:
     command: -config.file=/etc/promtail/config.yml
     networks:
       - monitor-net
+    # Healthy when /ready answers 200. The image has bash but no curl or wget, so bash's /dev/tcp.
+    # (Loki gets none: its image has no shell and no HTTP client.)
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9080 && printf 'GET /ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: always
 
 volumes:
