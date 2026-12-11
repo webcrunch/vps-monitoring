@@ -1,4 +1,4 @@
 # .gitignore
 prometheus_data/
 grafana_data/
-.env
+.env__pycache__/
