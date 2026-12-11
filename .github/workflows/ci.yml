@@ -17,6 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: ops-watch decisions (watchdog/)
+        run: python3 -m unittest discover -s watchdog -v
+
       - name: Compose file is valid
         run: docker compose -f docker-compose.yml config -q
 
