@@ -1,0 +1,12 @@
+[Unit]
+Description=nightly-backup: every database and the small data folders into /root/backups/nightly
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/nightly-backup/nightly_backup.py
+# Behind the sites: lowest CPU and disk priority
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=2h
