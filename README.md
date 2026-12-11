@@ -18,8 +18,16 @@ En centraliserad monitorerings- och loggningsstack byggd med **Docker Compose**,
 ### 🔒 Inget är öppet mot internet
 Alla portar är bundna till `127.0.0.1`. Docker går förbi brandväggen (ufw) för publicerade portar, så en port utan `127.0.0.1:` är öppen för alla. Nå dem via en SSH-tunnel. CI stoppar en port som inte är bunden till `127.0.0.1`.
 
+### 🚨 ops-watch: larm och omstart (`watchdog/`)
+Vanlig Docker startar aldrig om en container som är *unhealthy*: restart-policyn gäller bara när processen avslutas. `ops-watch` är ett litet Python-skript som en systemd-timer kör varje minut, direkt på servern (ingen container, ingen `docker.sock` utåt). Tre larm till Discord, ett meddelande när det händer och ett när det är över:
+* **Container unhealthy i 10 minuter:** startas om, högst 3 gånger per dygn och container, sedan bara larm. **Vault startas aldrig om** (den skulle låsas).
+* **Vault låst i 15 minuter.**
+* **Disken över 85 %** (friskförklaras under 80 %).
+
+Installera/uppdatera: `sudo watchdog/install.sh` på servern. Webhook-adressen ligger utanför git i `/etc/ops-watch/discord-webhook` (läge 600). Pausa vid underhåll: `touch /etc/ops-watch/pause` (släpps automatiskt efter 2 timmar). Logg: `journalctl -u ops-watch`.
+
 ### 🔁 CI/CD
-* **CI** (varje PR): compose-filen och Prometheus-configen kontrolleras, och ingen port får vara publik.
+* **CI** (varje PR): ops-watch-testerna körs, compose-filen och Prometheus-configen kontrolleras, och ingen port får vara publik.
 * **Deploy** (Actions → Deploy → Run workflow): kopierar filerna till `/home/vps-monitoring` med SSH-uppgifter från Vault, startar om stacken, kontrollerar att allt svarar (annars rullas den tillbaka) och att ingen port svarar utifrån.
 
 ### 🚀 Kom igång
@@ -43,8 +51,16 @@ A centralized monitoring and logging stack built with **Docker Compose**, **Prom
 ### 🔒 Nothing is open to the internet
 All ports are bound to `127.0.0.1`. Docker bypasses the host firewall (ufw) for published ports, so a port without `127.0.0.1:` is open to everyone. Reach them through an SSH tunnel. CI refuses a port that is not bound to `127.0.0.1`.
 
+### 🚨 ops-watch: alerts and restarts (`watchdog/`)
+Plain Docker never restarts an *unhealthy* container: restart policies act only when the process exits. `ops-watch` is a small Python script that a systemd timer runs every minute, directly on the host (no container, no `docker.sock` exposed). Three alarms to Discord, one message when it happens and one when it clears:
+* **A container unhealthy for 10 minutes:** restarted, at most 3 times a day per container, then alert only. **Vault is never restarted** (it would seal).
+* **Vault sealed for 15 minutes.**
+* **The disk over 85 %** (cleared below 80 %).
+
+Install/update: `sudo watchdog/install.sh` on the server. The webhook URL stays out of git in `/etc/ops-watch/discord-webhook` (mode 600). Pause for maintenance: `touch /etc/ops-watch/pause` (released after 2 hours). Log: `journalctl -u ops-watch`.
+
 ### 🔁 CI/CD
-* **CI** (every PR): the compose file and the Prometheus config are validated, and no port may be public.
+* **CI** (every PR): the ops-watch tests run, the compose file and the Prometheus config are validated, and no port may be public.
 * **Deploy** (Actions → Deploy → Run workflow): copies the files to `/home/vps-monitoring` with SSH credentials from Vault, restarts the stack, checks that everything answers (rolling back if not), and that no port answers from outside.
 
 ### 🚀 Quick Start

@@ -1,0 +1,9 @@
+[Unit]
+Description=ops-watch: restart unhealthy containers, alert on Vault sealed and a full disk
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/ops-watch/ops_watch.py
+TimeoutStartSec=10min
