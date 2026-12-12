@@ -26,6 +26,16 @@ Vanlig Docker startar aldrig om en container som är *unhealthy*: restart-policy
 
 Installera/uppdatera: `sudo watchdog/install.sh` på servern. Webhook-adressen ligger utanför git i `/etc/ops-watch/discord-webhook` (läge 600). Pausa vid underhåll: `touch /etc/ops-watch/pause` (släpps automatiskt efter 2 timmar). Logg: `journalctl -u ops-watch`.
 
+### 💾 Nattlig backup (`backup/`)
+Varje natt kl. 03.15 sparar `nightly_backup.py` (systemd-timer på servern) en mapp `/root/backups/nightly/ÅÅÅÅ-MM-DD/`:
+* **Databaser, som hittas av sig själva:** varje Postgres (`pg_dumpall`), MySQL (`mysqldump`) och MongoDB (`mongodump`) som svarar som server. En container med en databas-image som inte är en server (en backup-sidovagn, en städloop) hoppas över.
+* **Mappar:** Vaults lagring, n8n (med krypteringsnyckeln för credentials), PocketBase, HeimState, Grafana, MLflow och Traefiks certifikat.
+* `MANIFEST.json`, `SHA256SUMS` och sist `DONE`. De 7 senaste nätterna sparas. Fel larmar i Discord via ops-watch-webhooken.
+* **Inte med:** InfluxDB (48 GB sensorhistorik), Redis, Prometheus och Loki.
+* Kopian utanför servern: hemdatorn hämtar mappar med `DONE` över SSH.
+
+Installera/uppdatera: `sudo backup/install.sh`. Kör nu: `systemctl start nightly-backup`. Logg: `journalctl -u nightly-backup`.
+
 ### 🔁 CI/CD
 * **CI** (varje PR): ops-watch-testerna körs, compose-filen och Prometheus-configen kontrolleras, och ingen port får vara publik.
 * **Deploy** (Actions → Deploy → Run workflow): kopierar filerna till `/home/vps-monitoring` med SSH-uppgifter från Vault, startar om stacken, kontrollerar att allt svarar (annars rullas den tillbaka) och att ingen port svarar utifrån.
@@ -58,6 +68,16 @@ Plain Docker never restarts an *unhealthy* container: restart policies act only 
 * **The disk over 85 %** (cleared below 80 %).
 
 Install/update: `sudo watchdog/install.sh` on the server. The webhook URL stays out of git in `/etc/ops-watch/discord-webhook` (mode 600). Pause for maintenance: `touch /etc/ops-watch/pause` (released after 2 hours). Log: `journalctl -u ops-watch`.
+
+### 💾 Nightly backup (`backup/`)
+Every night at 03:15, `nightly_backup.py` (a systemd timer on the host) writes `/root/backups/nightly/YYYY-MM-DD/`:
+* **Databases, found by themselves:** every Postgres (`pg_dumpall`), MySQL (`mysqldump`) and MongoDB (`mongodump`) that answers as a server. A container built from a database image that is not a server (a backup sidecar, a cleanup loop) is skipped.
+* **Folders:** Vault's storage, n8n (with the credentials' encryption key), PocketBase, HeimState, Grafana, MLflow and Traefik's certificates.
+* `MANIFEST.json`, `SHA256SUMS` and, last, `DONE`. The newest 7 nights are kept. Failures alert Discord through ops-watch's webhook.
+* **Left out:** InfluxDB (48 GB of sensor history), Redis, Prometheus and Loki.
+* The off-site copy: the home PC pulls folders that have `DONE` over SSH.
+
+Install/update: `sudo backup/install.sh`. Run now: `systemctl start nightly-backup`. Log: `journalctl -u nightly-backup`.
 
 ### 🔁 CI/CD
 * **CI** (every PR): the ops-watch tests run, the compose file and the Prometheus config are validated, and no port may be public.

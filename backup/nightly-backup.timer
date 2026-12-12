@@ -1,0 +1,12 @@
+[Unit]
+Description=Run nightly-backup every night
+
+[Timer]
+# Server time (Europe/Stockholm); before the home PC's morning pull
+OnCalendar=*-*-* 03:15:00
+RandomizedDelaySec=10min
+# A night missed while the server was down runs at the next boot
+Persistent=true
+
+[Install]
+WantedBy=timers.target
