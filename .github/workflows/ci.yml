@@ -20,6 +20,9 @@ jobs:
       - name: ops-watch decisions (watchdog/)
         run: python3 -m unittest discover -s watchdog -v
 
+      - name: nightly-backup decisions (backup/)
+        run: python3 -m unittest discover -s backup -v
+
       - name: Compose file is valid
         run: docker compose -f docker-compose.yml config -q
 
